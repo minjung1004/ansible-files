@@ -1,0 +1,11 @@
+---
+- hosts: unixhosts
+  become: true
+  tasks:
+    - name: install nginx on ubuntu
+      apt: name=nginx state=latest
+      # This will generate an error on ubuntu3
+      ignore_errors: yes
+      # When it fails, want to store the failure in a variable
+      # for next task to run in case of failure
+      register: results

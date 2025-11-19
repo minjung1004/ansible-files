@@ -1,0 +1,83 @@
+---
+- name: Web Server Setup
+  hosts: ubuntu3
+  become: yes
+  vars:
+    web_package: apache2
+    apache_port: 9090
+    firewall_package: ufw
+
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+
+    - name: Check if Apache is installed
+      command: dpkg-query -W -f='${Status}' {{ web_package }}
+      register: package_status
+      failed_when: false
+      changed_when: false
+
+    - name: Install Apache
+      apt:
+        name: "{{ web_package }}"
+        state: present
+      when: package_status.stdout.find('install ok installed') == -1
+
+    - name: Change Apache port
+      lineinfile:
+        path: /etc/apache2/ports.conf
+        regexp: '^Listen '
+        line: "Listen {{ apache_port }}"
+      notify: Restart Apache
+
+    - name: Update default virtual host
+      lineinfile:
+        path: /etc/apache2/sites-available/000-default.conf
+        regexp: '^<VirtualHost \*:'
+        line: "<VirtualHost *:{{ apache_port }}>"
+      notify: Restart Apache
+
+    - name: Create custom index.html
+      template:
+        src: index.html
+        dest: /var/www/html/index.html
+
+    - name: Install UFW firewall
+      apt:
+        name: "{{ firewall_package }}"
+        state: present
+
+    - name: Allow custom HTTP port
+      ufw:
+        rule: allow
+        port: '{{ apache_port }}'
+        proto: tcp
+
+    - name: Enable UFW
+      ufw:
+        state: enabled
+
+    - name: Ensure Apache is running
+      service:
+        name: "{{ web_package }}"
+        state: started
+        enabled: yes
+
+    - name: Check if web server is responding
+      uri:
+        url: "http://localhost:{{ apache_port }}"
+        status_code: 200
+      register: http_check
+      failed_when: false
+      changed_when: false
+
+    - name: Display web server status
+      debug:
+        msg: "Web server is {{ 'up' if http_check.status == 200 else 'down' }}"
+
+  handlers:
+    - name: Restart Apache
+      service:
+        name: "{{ web_package }}"
+        state: restarted

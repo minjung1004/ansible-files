@@ -1,0 +1,8 @@
+---
+- name: Get stats and write to desktop
+  hosts: unixhosts
+  tasks:
+    - name: get system status and information
+      shell: uname -a > /home/ubuntu/Desktop/output.txt
+    - name: print my username
+      shell: whoami >> /home/ubuntu/Desktop/output.txt

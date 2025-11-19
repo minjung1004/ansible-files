@@ -1,0 +1,13 @@
+---
+- name: Demo Ansible loops
+  hosts: ubuntu2
+  become: yes
+  tasks:
+    - name: Create a file
+      shell: echo 'Begin file' > /home/ubuntu/Desktop/loops.txt
+    - name: list packages
+      shell: echo "{{item}}" >> /home/ubuntu/Desktop/loops.txt
+      with_items:
+        - vim
+        - nano
+        - python
